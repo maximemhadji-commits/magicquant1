@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quant Lab — Maxime Mhadji</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #08090d;
+    --panel: #0e1117;
+    --panel2: #13161e;
+    --border: #1e2533;
+    --border2: #252d3d;
+    --blue: #3b82f6;
+    --blue2: #1d4ed8;
+    --teal: #14b8a6;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --green: #22c55e;
+    --purple: #a855f7;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #475569;
+    --mono: 'JetBrains Mono', monospace;
+    --serif: 'Instrument Serif', serif;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-title {
+    font-family: var(--serif);
+    font-size: 17px;
+    color: var(--text);
+    font-style: italic;
+  }
+
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    margin-top: 3px;
+    text-transform: uppercase;
+  }
+
+  .nav {
+    padding: 12px 8px;
+    flex: 1;
+  }
+
+  .nav-group-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 8px 12px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text2);
+    transition: all 0.15s;
+    margin-bottom: 1px;
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover {
+    background: var(--panel2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .nav-item.active {
+    background: rgba(59,130,246,0.12);
+    color: var(--blue);
+    border-color: rgba(59,130,246,0.3);
+  }
+
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+  }
+
+  .py-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    animation: pulse 1.5s infinite;
+  }
+
+  .status-dot.ready { background: var(--green); animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 220px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .topbar {
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(14,17,23,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .page-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-style: italic;
+    color: var(--text);
+  }
+
+  .page-subtitle {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .run-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .run-btn:hover { background: var(--blue2); transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { background: var(--text3); cursor: not-allowed; transform: none; }
+
+  /* ── PAGE ── */
+  .page { display: none; padding: 28px 32px; }
+  .page.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-badge {
+    background: rgba(59,130,246,0.15);
+    color: var(--blue);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    border: 1px solid rgba(59,130,246,0.25);
+  }
+
+  .card-body { padding: 18px; }
+
+  /* ── PARAMS GRID ── */
+  .params-grid {
+    display: grid;
+    gap: 14px;
+  }
+
+  .param-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .param-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .param-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid var(--panel);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--panel2);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input[type="number"]:focus { border-color: var(--blue); }
+
+  select {
+    width: 100%;
+    background: var(--panel2);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  select:focus { border-color: var(--blue); }
+
+  /* ── LAYOUT ── */
+  .two-col { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .two-col-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── CHART AREA ── */
+  .chart-wrap {
+    position: relative;
+    height: 300px;
+  }
+
+  .chart-wrap canvas { border-radius: 6px; }
+
+  /* ── METRICS ── */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
+  }
+
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .metric-value.up { color: var(--green); }
+  .metric-value.dn { color: var(--red); }
+  .metric-value.blue { color: var(--blue); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.purple { color: var(--purple); }
+
+  .metric-delta {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+
+  /* ── OUTPUT CONSOLE ── */
+  .console {
+    background: #050709;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #64ffda;
+    min-height: 60px;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.8;
+    white-space: pre-wrap;
+  }
+
+  .console .err { color: var(--red); }
+  .console .warn { color: var(--amber); }
+  .console .label { color: var(--text3); }
+
+  /* ── LOADING OVERLAY ── */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8,9,13,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    gap: 20px;
+  }
+
+  .loading-overlay.hidden { display: none; }
+
+  .spinner {
+    width: 40px; height: 40px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .loading-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: -12px;
+  }
+
+  /* ── GREEKS TABLE ── */
+  .greeks-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .greeks-table th {
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 6px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .greeks-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .greeks-table tr:last-child td { border-bottom: none; }
+
+  .greeks-table td.greek-name { color: var(--text3); font-size: 10px; }
+  .greeks-table td.greek-sym { color: var(--blue); font-weight: 600; font-size: 14px; }
+  .greeks-table td.greek-val { color: var(--text); }
+  .greeks-table td.greek-call { color: var(--green); }
+  .greeks-table td.greek-put { color: var(--red); }
+
+  /* ── SEPARATORS ── */
+  .section-gap { height: 16px; }
+
+  /* ── TABS ── */
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--panel2);
+    border-radius: 9px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 7px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .tab.active {
+    background: var(--panel);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .tab:hover:not(.active) { color: var(--text2); }
+
+  /* Tooltip */
+  .tooltip {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: help;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Initialisation de Python...</div>
+  <div class="loading-sub">Chargement de NumPy, SciPy · Pyodide v0.25</div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">Magic Quant</div>
+    <div class="logo-sub">MSc Financial Engineering</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-group-label">Modèles</div>
+    <div class="nav-item active" onclick="showPage('gbm')">
+      <span class="nav-icon">📈</span> GBM Monte Carlo
+    </div>
+    <div class="nav-item" onclick="showPage('bs')">
+      <span class="nav-icon">⚖️</span> Black-Scholes
+    </div>
+    <div class="nav-item" onclick="showPage('binom')">
+      <span class="nav-icon">🌳</span> Arbre Binomial
+    </div>
+    <div class="nav-item" onclick="showPage('greeks')">
+      <span class="nav-icon">🔢</span> Les Grecs
+    </div>
+    <div class="nav-group-label" style="margin-top:8px">Portefeuille</div>
+    <div class="nav-item" onclick="showPage('portfolio')">
+      <span class="nav-icon">📊</span> Frontière Efficiente
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="py-status">
+      <div class="status-dot" id="pyDot"></div>
+      <span id="pyStatusText">Chargement...</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- ══════ PAGE: GBM ══════ -->
+  <div class="page active" id="page-gbm">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Mouvement Brownien Géométrique</div>
+        <div class="page-subtitle">dS = μS dt + σS dW · Simulation Monte Carlo</div>
+      </div>
+      <button class="run-btn" id="runGBM" onclick="runGBM()">▶ Simuler</button>
+    </div>
+    <div style="padding:28px 32px">
+
+      <div class="two-col">
+        <!-- Params -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚙ Paramètres</div>
+            <span class="card-badge">GBM</span>
+          </div>
+          <div class="card-body stack">
+            <div class="param-group">
+              <div class="param-label">Prix initial S₀ <span class="param-value" id="s0Val">60 000</span></div>
+              <input type="range" min="1000" max="200000" step="1000" value="60000" oninput="document.getElementById('s0Val').textContent=Number(this.value).toLocaleString('fr');document.getElementById('s0Num').value=this.value" id="s0Range">
+              <input type="number" value="60000" id="s0Num" oninput="document.getElementById('s0Range').value=this.value;document.getElementById('s0Val').textContent=Number(this.value).toLocaleString('fr')">
+            </div>
+            <div class="param-group">
+              <div class="param-label">Drift μ <span class="param-value" id="muVal">10%</span></div>
+              <input type="range" min="0" max="0.5" step="0.01" value="0.1" oninput="document.getElementById('muVal').textContent=Math.round(this.value*100)+'%'" id="muRange">
+            </div>
+            <div class="param-group">
+              <div class="param-label">Volatilité σ <span class="param-value" id="sigVal">50%</span></div>
+              <input type="range" min="0.01" max="1" step="0.01" value="0.5" oninput="document.getElementById('sigVal').textContent=Math.round(this.value*100)+'%'" id="sigRange">
+            </div>
+            <div class="param-group">
+              <div class="param-label">Maturité T (ans) <span class="param-value" id="tVal">0.5</span></div>
+              <input type="range" min="0.1" max="5" step="0.1" value="0.5" oninput="document.getElementById('tVal').textContent=this.value" id="tRange">
+            </div>
+            <div class="param-group">
+              <div class="param-label">Pas N <span class="param-value" id="nVal">100</span></div>
+              <input type="range" min="20" max="500" step="10" value="100" oninput="document.getElementById('nVal').textContent=this.value" id="nRange">
+            </div>
+            <div class="param-group">
+              <div class="param-label">Trajectoires Nmc <span class="param-value" id="nmcVal">20</span></div>
+              <input type="range" min="1" max="200" step="1" value="20" oninput="document.getElementById('nmcVal').textContent=this.value" id="nmcRange">
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📉 Trajectoires S(t)</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap">
+              <canvas id="gbmChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-gap"></div>
+
+      <!-- Metrics row -->
+      <div class="metrics-row">
+        <div class="metric"><div class="metric-label">Prix moyen S(T)</div><div class="metric-value blue" id="m-mean">—</div></div>
+        <div class="metric"><div class="metric-label">Médiane S(T)</div><div class="metric-value" id="m-med">—</div></div>
+        <div class="metric"><div class="metric-label">Std S(T)</div><div class="metric-value amber" id="m-std">—</div></div>
+        <div class="metric"><div class="metric-label">Min S(T)</div><div class="metric-value dn" id="m-min">—</div></div>
+        <div class="metric"><div class="metric-label">Max S(T)</div><div class="metric-value up" id="m-max">—</div></div>
+        <div class="metric"><div class="metric-label">Rendement moy.</div><div class="metric-value" id="m-ret">—</div></div>
+      </div>
+
+      <!-- Distribution chart + console -->
+      <div class="two-col-eq">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 Distribution S(T)</div></div>
+          <div class="card-body"><div class="chart-wrap" style="height:220px"><canvas id="histChart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">💻 Console Python</div></div>
+          <div class="card-body">
+            <div class="console" id="gbmConsole">En attente d'exécution...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════ PAGE: BLACK-SCHOLES ══════ -->
+  <div class="page" id="page-bs">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Pricing Black-Scholes</div>
+        <div class="page-subtitle">Call / Put Européen · Formule analytique exacte</div>
+      </div>
+      <button class="run-btn" id="runBS" onclick="runBS()">▶ Pricer</button>
+    </div>
+    <div style="padding:28px 32px">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙ Paramètres</div><span class="card-badge">BS</span></div>
+          <div class="card-body stack">
+            <div class="param-group"><div class="param-label">Prix spot S₀</div><input type="number" value="100" id="bsS0"></div>
+            <div class="param-group"><div class="param-label">Strike K</div><input type="number" value="100" id="bsK"></div>
+            <div class="param-group"><div class="param-label">Taux r (ex: 0.05)</div><input type="number" value="0.05" step="0.01" id="bsR"></div>
+            <div class="param-group"><div class="param-label">Volatilité σ</div><input type="number" value="0.2" step="0.01" id="bsSig"></div>
+            <div class="param-group"><div class="param-label">Maturité T (ans)</div><input type="number" value="1" step="0.1" id="bsT"></div>
+            <div class="param-group"><div class="param-label">Type</div>
+              <select id="bsType"><option value="call">Call</option><option value="put">Put</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="metrics-row" style="margin-bottom:0">
+            <div class="metric"><div class="metric-label">Prix Call</div><div class="metric-value green" id="bs-call">—</div></div>
+            <div class="metric"><div class="metric-label">Prix Put</div><div class="metric-value dn" id="bs-put">—</div></div>
+            <div class="metric"><div class="metric-label">d₁</div><div class="metric-value blue" id="bs-d1">—</div></div>
+            <div class="metric"><div class="metric-label">d₂</div><div class="metric-value" id="bs-d2">—</div></div>
+          </div>
+          <div class="card" style="flex:1">
+            <div class="card-header"><div class="card-title">Prix vs Spot</div></div>
+            <div class="card-body"><div class="chart-wrap" style="height:240px"><canvas id="bsSpotChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="section-gap"></div>
+      <div class="two-col-eq">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Prix vs Volatilité</div></div>
+          <div class="card-body"><div class="chart-wrap" style="height:220px"><canvas id="bsVolChart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">💻 Console Python</div></div>
+          <div class="card-body"><div class="console" id="bsConsole">En attente...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ PAGE: BINOMIAL ══════ -->
+  <div class="page" id="page-binom">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Arbre Binomial CRR</div>
+        <div class="page-subtitle">Cox-Ross-Rubinstein · Européen & Américain</div>
+      </div>
+      <button class="run-btn" id="runBinom" onclick="runBinom()">▶ Calculer</button>
+    </div>
+    <div style="padding:28px 32px">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙ Paramètres</div><span class="card-badge">CRR</span></div>
+          <div class="card-body stack">
+            <div class="param-group"><div class="param-label">Prix spot S₀</div><input type="number" value="100" id="binS0"></div>
+            <div class="param-group"><div class="param-label">Strike K</div><input type="number" value="100" id="binK"></div>
+            <div class="param-group"><div class="param-label">Taux r</div><input type="number" value="0.05" step="0.01" id="binR"></div>
+            <div class="param-group"><div class="param-label">Volatilité σ</div><input type="number" value="0.2" step="0.01" id="binSig"></div>
+            <div class="param-group"><div class="param-label">Maturité T</div><input type="number" value="1" step="0.1" id="binT"></div>
+            <div class="param-group">
+              <div class="param-label">Pas N <span class="param-value" id="binNVal">50</span></div>
+              <input type="range" min="2" max="200" step="1" value="50" oninput="document.getElementById('binNVal').textContent=this.value" id="binN">
+            </div>
+            <div class="param-group"><div class="param-label">Type</div>
+              <select id="binType"><option value="call">Call</option><option value="put">Put</option></select>
+            </div>
+            <div class="param-group"><div class="param-label">Style</div>
+              <select id="binStyle"><option value="european">Européen</option><option value="american">Américain</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="metrics-row" style="margin-bottom:0">
+            <div class="metric"><div class="metric-label">Prix Binomial</div><div class="metric-value blue" id="bin-price">—</div></div>
+            <div class="metric"><div class="metric-label">Prix BS (ref.)</div><div class="metric-value" id="bin-bs">—</div></div>
+            <div class="metric"><div class="metric-label">Erreur |Δ|</div><div class="metric-value amber" id="bin-err">—</div></div>
+            <div class="metric"><div class="metric-label">u (up factor)</div><div class="metric-value" id="bin-u">—</div></div>
+            <div class="metric"><div class="metric-label">d (down)</div><div class="metric-value" id="bin-d">—</div></div>
+            <div class="metric"><div class="metric-label">p̃ (prob RN)</div><div class="metric-value purple" id="bin-p">—</div></div>
+          </div>
+          <div class="card" style="flex:1">
+            <div class="card-header"><div class="card-title">Convergence vs N</div></div>
+            <div class="card-body"><div class="chart-wrap" style="height:240px"><canvas id="binConvChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="section-gap"></div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">💻 Console Python</div></div>
+        <div class="card-body"><div class="console" id="binConsole">En attente...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ PAGE: GREEKS ══════ -->
+  <div class="page" id="page-greeks">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Les Grecs — Sensibilités</div>
+        <div class="page-subtitle">Δ Delta · Γ Gamma · θ Theta · ν Vega · ρ Rho</div>
+      </div>
+      <button class="run-btn" onclick="runGreeks()">▶ Calculer</button>
+    </div>
+    <div style="padding:28px 32px">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙ Paramètres</div></div>
+          <div class="card-body stack">
+            <div class="param-group"><div class="param-label">S₀</div><input type="number" value="100" id="grkS0"></div>
+            <div class="param-group"><div class="param-label">K</div><input type="number" value="100" id="grkK"></div>
+            <div class="param-group"><div class="param-label">r</div><input type="number" value="0.05" step="0.01" id="grkR"></div>
+            <div class="param-group"><div class="param-label">σ</div><input type="number" value="0.2" step="0.01" id="grkSig"></div>
+            <div class="param-group"><div class="param-label">T</div><input type="number" value="1" step="0.1" id="grkT"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Tableau des Grecs</div></div>
+          <div class="card-body">
+            <table class="greeks-table">
+              <thead><tr><th>Grec</th><th>Symbole</th><th>Formule</th><th>Call</th><th>Put</th></tr></thead>
+              <tbody id="greeksTableBody">
+                <tr><td colspan="5" style="color:var(--text3);font-size:11px;text-align:center;padding:20px">Cliquer sur Calculer</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="section-gap"></div>
+      <div class="three-col">
+        <div class="card"><div class="card-header"><div class="card-title">Delta vs Spot</div></div><div class="card-body"><div class="chart-wrap" style="height:180px"><canvas id="deltaChart"></canvas></div></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Gamma vs Spot</div></div><div class="card-body"><div class="chart-wrap" style="height:180px"><canvas id="gammaChart"></canvas></div></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Vega vs Spot</div></div><div class="card-body"><div class="chart-wrap" style="height:180px"><canvas id="vegaChart"></canvas></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ PAGE: PORTFOLIO ══════ -->
+  <div class="page" id="page-portfolio">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Frontière Efficiente</div>
+        <div class="page-subtitle">Markowitz · Sharpe Ratio · Portefeuille Optimal</div>
+      </div>
+      <button class="run-btn" onclick="runPortfolio()">▶ Optimiser</button>
+    </div>
+    <div style="padding:28px 32px">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙ Paramètres</div></div>
+          <div class="card-body stack">
+            <div class="param-group"><div class="param-label">Nb actifs</div>
+              <select id="pfNAssets">
+                <option value="3">3 actifs</option>
+                <option value="4">4 actifs</option>
+                <option value="5" selected>5 actifs</option>
+              </select>
+            </div>
+            <div class="param-group">
+              <div class="param-label">Simulations <span class="param-value" id="pfSimVal">5000</span></div>
+              <input type="range" min="500" max="20000" step="500" value="5000" oninput="document.getElementById('pfSimVal').textContent=Number(this.value).toLocaleString('fr')" id="pfSim">
+            </div>
+            <div class="param-group"><div class="param-label">Taux sans risque r<sub>f</sub></div><input type="number" value="0.03" step="0.01" id="pfRf"></div>
+            <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px">
+              <div class="param-label" style="margin-bottom:8px">Rendements annuels μ</div>
+              <div id="pfMuInputs" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Frontière Efficiente & Capital Market Line</div></div>
+          <div class="card-body"><div class="chart-wrap" style="height:340px"><canvas id="pfChart"></canvas></div></div>
+        </div>
+      </div>
+      <div class="section-gap"></div>
+      <div class="metrics-row">
+        <div class="metric"><div class="metric-label">Sharpe max</div><div class="metric-value blue" id="pf-sharpe">—</div></div>
+        <div class="metric"><div class="metric-label">Rendement opt.</div><div class="metric-value up" id="pf-ret">—</div></div>
+        <div class="metric"><div class="metric-label">Risque opt.</div><div class="metric-value amber" id="pf-risk">—</div></div>
+        <div class="metric"><div class="metric-label">Min variance</div><div class="metric-value" id="pf-minvar">—</div></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let pyodide = null;
+let charts = {};
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+async function initPyodide() {
+  try {
+    pyodide = await loadPyodide();
+    await pyodide.loadPackage(['numpy', 'scipy']);
+    document.getElementById('pyDot').classList.add('ready');
+    document.getElementById('pyStatusText').textContent = 'Python prêt';
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    initPortfolioInputs();
+    // Run GBM on load
+    setTimeout(() => runGBM(), 300);
+  } catch(e) {
+    document.getElementById('pyStatusText').textContent = 'Erreur';
+    document.getElementById('loadingOverlay').querySelector('.loading-text').textContent = 'Erreur: ' + e.message;
+  }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ── Chart helpers ─────────────────────────────────────────────────────────────
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e2533', titleColor: '#94a3b8', bodyColor: '#e2e8f0', borderColor: '#2e5fa3', borderWidth: 1 } },
+  scales: {
+    x: { grid: { color: 'rgba(30,37,51,0.8)' }, ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 9 } } },
+    y: { grid: { color: 'rgba(30,37,51,0.8)' }, ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 9 } } }
+  }
+};
+
+function mkChart(id, config) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, config);
+  return charts[id];
+}
+
+const COLORS = ['#3b82f6','#14b8a6','#f59e0b','#a855f7','#ef4444','#22c55e','#ec4899','#06b6d4'];
+
+function fmt(v, dec=2) { return v === null || v === undefined ? '—' : Number(v).toFixed(dec); }
+function fmtK(v) {
+  if(Math.abs(v) >= 1000) return (v/1000).toFixed(1) + 'k';
+  return fmt(v,0);
+}
+
+// ── GBM ───────────────────────────────────────────────────────────────────────
+async function runGBM() {
+  if (!pyodide) return;
+  const btn = document.getElementById('runGBM');
+  btn.disabled = true; btn.textContent = '⏳ Calcul...';
+
+  const S0  = +document.getElementById('s0Num').value  || 60000;
+  const mu  = +document.getElementById('muRange').value || 0.1;
+  const sig = +document.getElementById('sigRange').value || 0.5;
+  const T   = +document.getElementById('tRange').value  || 0.5;
+  const N   = +document.getElementById('nRange').value  || 100;
+  const Nmc = +document.getElementById('nmcRange').value || 20;
+
+  const code = `
+import numpy as np
+import json
+
+np.random.seed(42)
+S0, mu, sigma, T, N, Nmc = ${S0}, ${mu}, ${sig}, ${T}, ${N}, ${Nmc}
+dt = T / N
+t = np.linspace(0, T, N+1).tolist()
+all_paths = []
+final = []
+for i in range(Nmc):
+    S = [S0]
+    for _ in range(N):
+        S.append(S[-1]*np.exp((mu-0.5*sigma**2)*dt+sigma*np.sqrt(dt)*np.random.randn()))
+    all_paths.append([round(x,2) for x in S])
+    final.append(S[-1])
+final = np.array(final)
+result = {
+  't': t,
+  'paths': all_paths,
+  'mean': float(np.mean(final)),
+  'median': float(np.median(final)),
+  'std': float(np.std(final)),
+  'min': float(np.min(final)),
+  'max': float(np.max(final)),
+  'ret': float((np.mean(final)-S0)/S0*100),
+  'final': final.tolist(),
+  'console': f"Valeurs finales S(T):\\n{np.round(final,0)}\\n\\nPrix moyen S(T) : {np.mean(final):.2f}\\nMediane : {np.median(final):.2f}\\nStd : {np.std(final):.2f}\\nMin/Max : {np.min(final):.2f} / {np.max(final):.2f}"
+}
+json.dumps(result)
+`;
+
+  try {
+    const raw = await pyodide.runPythonAsync(code);
+    const res = JSON.parse(raw);
+
+    // Trajectories chart
+    const datasets = res.paths.map((p, i) => ({
+      data: p.map((y, j) => ({ x: res.t[j], y })),
+      borderColor: COLORS[i % COLORS.length] + 'bb',
+      borderWidth: 1.2,
+      pointRadius: 0,
+      tension: 0.1
+    }));
+
+    mkChart('gbmChart', {
+      type: 'line',
+      data: { datasets },
+      options: { ...chartDefaults, parsing: false,
+        scales: {
+          x: { ...chartDefaults.scales.x, type: 'linear', title: { display: true, text: 'Temps t', color: '#475569', font: { size: 9 } } },
+          y: { ...chartDefaults.scales.y, title: { display: true, text: 'S(t)', color: '#475569', font: { size: 9 } } }
+        }
+      }
+    });
+
+    // Histogram
+    const vals = res.final;
+    const bins = 20;
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const bw = (mx - mn) / bins;
+    const counts = Array(bins).fill(0);
+    vals.forEach(v => { const b = Math.min(Math.floor((v-mn)/bw), bins-1); counts[b]++; });
+    const labels = Array.from({length:bins}, (_,i) => (mn + (i+0.5)*bw).toFixed(0));
+    mkChart('histChart', {
+      type: 'bar',
+      data: { labels, datasets: [{ data: counts, backgroundColor: '#3b82f688', borderColor: '#3b82f6', borderWidth: 1 }] },
+      options: { ...chartDefaults,
+        plugins: { ...chartDefaults.plugins, legend: { display: false } },
+        scales: {
+          x: { ...chartDefaults.scales.x, title: { display: true, text: 'S(T)', color: '#475569', font: { size: 9 } } },
+          y: { ...chartDefaults.scales.y, title: { display: true, text: 'Fréquence', color: '#475569', font: { size: 9 } } }
+        }
+      }
+    });
+
+    // Metrics
+    document.getElementById('m-mean').textContent = fmtK(res.mean);
+    document.getElementById('m-med').textContent  = fmtK(res.median);
+    document.getElementById('m-std').textContent  = fmtK(res.std);
+    document.getElementById('m-min').textContent  = fmtK(res.min);
+    document.getElementById('m-max').textContent  = fmtK(res.max);
+    const retEl = document.getElementById('m-ret');
+    retEl.textContent = (res.ret >= 0 ? '+' : '') + res.ret.toFixed(1) + '%';
+    retEl.className = 'metric-value ' + (res.ret >= 0 ? 'up' : 'dn');
+
+    // Console
+    document.getElementById('gbmConsole').textContent = res.console;
+
+  } catch(e) {
+    document.getElementById('gbmConsole').innerHTML = '<span class="err">Erreur: ' + e.message + '</span>';
+  }
+
+  btn.disabled = false; btn.textContent = '▶ Simuler';
+}
+
+// ── BLACK-SCHOLES ─────────────────────────────────────────────────────────────
+async function runBS() {
+  if (!pyodide) return;
+  const btn = document.getElementById('runBS');
+  btn.disabled = true; btn.textContent = '⏳ Calcul...';
+
+  const S0  = +document.getElementById('bsS0').value  || 100;
+  const K   = +document.getElementById('bsK').value   || 100;
+  const r   = +document.getElementById('bsR').value   || 0.05;
+  const sig = +document.getElementById('bsSig').value || 0.2;
+  const T   = +document.getElementById('bsT').value   || 1;
+
+  const code = `
+import numpy as np
+from scipy.stats import norm
+import json
+
+def bs_price(S, K, r, sigma, T, option='call'):
+    d1 = (np.log(S/K) + (r + 0.5*sigma**2)*T) / (sigma*np.sqrt(T))
+    d2 = d1 - sigma*np.sqrt(T)
+    if option == 'call':
+        return S*norm.cdf(d1) - K*np.exp(-r*T)*norm.cdf(d2), d1, d2
+    else:
+        return K*np.exp(-r*T)*norm.cdf(-d2) - S*norm.cdf(-d1), d1, d2
+
+S0,K,r,sigma,T = ${S0},${K},${r},${sig},${T}
+call_p, d1, d2 = bs_price(S0,K,r,sigma,T,'call')
+put_p,  _,  _  = bs_price(S0,K,r,sigma,T,'put')
+
+# Spot range
+spots = np.linspace(S0*0.5, S0*1.5, 60)
+calls_s = [bs_price(s,K,r,sigma,T,'call')[0] for s in spots]
+puts_s  = [bs_price(s,K,r,sigma,T,'put')[0]  for s in spots]
+
+# Vol range
+vols = np.linspace(0.05, 0.8, 60)
+calls_v = [bs_price(S0,K,r,v,T,'call')[0] for v in vols]
+puts_v  = [bs_price(S0,K,r,v,T,'put')[0]  for v in vols]
+
+result = {
+  'call': float(call_p), 'put': float(put_p), 'd1': float(d1), 'd2': float(d2),
+  'spots': spots.tolist(), 'calls_s': calls_s, 'puts_s': puts_s,
+  'vols': [round(v*100,1) for v in vols], 'calls_v': calls_v, 'puts_v': puts_v,
+  'console': f"Black-Scholes Pricer\\n{'='*30}\\nS={S0}, K={K}, r={r:.2%}, sigma={sigma:.2%}, T={T}\\n\\nd1 = {d1:.4f}\\nd2 = {d2:.4f}\\n\\nCALL = {call_p:.4f}\\nPUT  = {put_p:.4f}\\n\\nParite Put-Call: C - P = {call_p-put_p:.4f} vs S - Ke^(-rT) = {S0 - K*np.exp(-r*T):.4f}"
+}
+json.dumps(result)
+`;
+
+  try {
+    const raw = await pyodide.runPythonAsync(code);
+    const res = JSON.parse(raw);
+
+    document.getElementById('bs-call').textContent = fmt(res.call, 4);
+    document.getElementById('bs-put').textContent  = fmt(res.put, 4);
+    document.getElementById('bs-d1').textContent   = fmt(res.d1, 4);
+    document.getElementById('bs-d2').textContent   = fmt(res.d2, 4);
+    document.getElementById('bsConsole').textContent = res.console;
+
+    mkChart('bsSpotChart', {
+      type: 'line',
+      data: {
+        labels: res.spots.map(s => s.toFixed(0)),
+        datasets: [
+          { label: 'Call', data: res.calls_s, borderColor: '#22c55e', borderWidth: 2, pointRadius: 0, tension: 0.4 },
+          { label: 'Put',  data: res.puts_s,  borderColor: '#ef4444', borderWidth: 2, pointRadius: 0, tension: 0.4 },
+        ]
+      },
+      options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display: true, labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 9 } } } } }
+    });
+
+    mkChart('bsVolChart', {
+      type: 'line',
+      data: {
+        labels: res.vols.map(v => v + '%'),
+        datasets: [
+          { label: 'Call', data: res.calls_v, borderColor: '#22c55e', borderWidth: 2, pointRadius: 0, tension: 0.4 },
+          { label: 'Put',  data: res.puts_v,  borderColor: '#ef4444', borderWidth: 2, pointRadius: 0, tension: 0.4 },
+        ]
+      },
+      options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display: true, labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 9 } } } } }
+    });
+
+  } catch(e) {
+    document.getElementById('bsConsole').innerHTML = '<span class="err">' + e.message + '</span>';
+  }
+  btn.disabled = false; btn.textContent = '▶ Pricer';
+}
+
+// ── BINOMIAL ──────────────────────────────────────────────────────────────────
+async function runBinom() {
+  if (!pyodide) return;
+  const btn = document.getElementById('runBinom');
+  btn.disabled = true; btn.textContent = '⏳ Calcul...';
+
+  const S0    = +document.getElementById('binS0').value  || 100;
+  const K     = +document.getElementById('binK').value   || 100;
+  const r     = +document.getElementById('binR').value   || 0.05;
+  const sig   = +document.getElementById('binSig').value || 0.2;
+  const T     = +document.getElementById('binT').value   || 1;
+  const N     = +document.getElementById('binN').value   || 50;
+  const otype = document.getElementById('binType').value;
+  const style = document.getElementById('binStyle').value;
+
+  const code = `
+import numpy as np
+from scipy.stats import norm
+import json
+
+def crr(S0, K, r, sigma, T, N, option='call', american=False):
+    dt = T/N
+    u = np.exp(sigma*np.sqrt(dt))
+    d = 1/u
+    p = (np.exp(r*dt)-d)/(u-d)
+    disc = np.exp(-r*dt)
+    ST = np.array([S0 * u**(N-j) * d**j for j in range(N+1)])
+    if option=='call': V = np.maximum(ST-K, 0)
+    else:             V = np.maximum(K-ST, 0)
+    for i in range(N-1,-1,-1):
+        V = disc*(p*V[:-1]+(1-p)*V[1:])
+        if american:
+            S_now = np.array([S0*u**(i-j)*d**j for j in range(i+1)])
+            if option=='call': V = np.maximum(V, S_now-K)
+            else:              V = np.maximum(V, K-S_now)
+    return V[0], u, d, p
+
+def bs_price(S,K,r,sigma,T,option='call'):
+    if T<=0: return max(S-K,0) if option=='call' else max(K-S,0)
+    d1=(np.log(S/K)+(r+0.5*sigma**2)*T)/(sigma*np.sqrt(T))
+    d2=d1-sigma*np.sqrt(T)
+    if option=='call': return S*norm.cdf(d1)-K*np.exp(-r*T)*norm.cdf(d2)
+    return K*np.exp(-r*T)*norm.cdf(-d2)-S*norm.cdf(-d1)
+
+S0,K,r,sigma,T,N = ${S0},${K},${r},${sig},${T},${N}
+option,american = '${otype}', ${style === 'american' ? 'True' : 'False'}
+price, u, d, p = crr(S0,K,r,sigma,T,N,option,american)
+bs_ref = bs_price(S0,K,r,sigma,T,option)
+
+# Convergence
+ns = list(range(5, min(N+1,101), 5))
+conv = [crr(S0,K,r,sigma,T,n,option,american)[0] for n in ns]
+
+result = {
+  'price': float(price), 'bs': float(bs_ref),
+  'u': float(u), 'd': float(d), 'p': float(p),
+  'err': float(abs(price-bs_ref)),
+  'ns': ns, 'conv': conv,
+  'console': f"Arbre Binomial CRR\\n{'='*30}\\nS={S0}, K={K}, r={r:.2%}, sigma={sigma:.2%}, T={T}, N={N}\\nOption: {option.upper()} {'Américaine' if american else 'Européenne'}\\n\\nu={u:.4f}  d={d:.4f}  p̃={p:.4f}\\n\\nPrix Binomial : {price:.4f}\\nPrix BS (ref) : {bs_ref:.4f}\\nErreur abs   : {abs(price-bs_ref):.6f}"
+}
+json.dumps(result)
+`;
+
+  try {
+    const raw = await pyodide.runPythonAsync(code);
+    const res = JSON.parse(raw);
+
+    document.getElementById('bin-price').textContent = fmt(res.price, 4);
+    document.getElementById('bin-bs').textContent    = fmt(res.bs, 4);
+    document.getElementById('bin-err').textContent   = fmt(res.err, 5);
+    document.getElementById('bin-u').textContent     = fmt(res.u, 4);
+    document.getElementById('bin-d').textContent     = fmt(res.d, 4);
+    document.getElementById('bin-p').textContent     = fmt(res.p, 4);
+    document.getElementById('binConsole').textContent = res.console;
+
+    mkChart('binConvChart', {
+      type: 'line',
+      data: {
+        labels: res.ns,
+        datasets: [
+          { label: 'Binomial', data: res.conv, borderColor: '#3b82f6', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#3b82f6', tension: 0.2 },
+          { label: 'BS', data: Array(res.ns.length).fill(res.bs), borderColor: '#f59e0b', borderWidth: 1.5, borderDash: [6,3], pointRadius: 0 }
+        ]
+      },
+      options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display: true, labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 9 } } } } }
+    });
+
+  } catch(e) {
+    document.getElementById('binConsole').innerHTML = '<span class="err">' + e.message + '</span>';
+  }
+  btn.disabled = false; btn.textContent = '▶ Calculer';
+}
+
+// ── GREEKS ────────────────────────────────────────────────────────────────────
+async function runGreeks() {
+  if (!pyodide) return;
+  const S0  = +document.getElementById('grkS0').value  || 100;
+  const K   = +document.getElementById('grkK').value   || 100;
+  const r   = +document.getElementById('grkR').value   || 0.05;
+  const sig = +document.getElementById('grkSig').value || 0.2;
+  const T   = +document.getElementById('grkT').value   || 1;
+
+  const code = `
+import numpy as np
+from scipy.stats import norm
+import json
+
+S,K,r,sigma,T = ${S0},${K},${r},${sig},${T}
+d1=(np.log(S/K)+(r+0.5*sigma**2)*T)/(sigma*np.sqrt(T))
+d2=d1-sigma*np.sqrt(T)
+n = norm.pdf; N = norm.cdf
+
+delta_c = float(N(d1))
+delta_p = float(N(d1)-1)
+gamma   = float(n(d1)/(S*sigma*np.sqrt(T)))
+theta_c = float((-S*n(d1)*sigma/(2*np.sqrt(T)) - r*K*np.exp(-r*T)*N(d2))/365)
+theta_p = float((-S*n(d1)*sigma/(2*np.sqrt(T)) + r*K*np.exp(-r*T)*N(-d2))/365)
+vega    = float(S*n(d1)*np.sqrt(T)/100)
+rho_c   = float(K*T*np.exp(-r*T)*N(d2)/100)
+rho_p   = float(-K*T*np.exp(-r*T)*N(-d2)/100)
+
+# Spot range
+spots = np.linspace(S*0.5, S*1.5, 80)
+dc = [float(N((np.log(s/K)+(r+0.5*sigma**2)*T)/(sigma*np.sqrt(T)))) for s in spots]
+dp = [x-1 for x in dc]
+gc = [float(n((np.log(s/K)+(r+0.5*sigma**2)*T)/(sigma*np.sqrt(T)))/(s*sigma*np.sqrt(T))) for s in spots]
+vc = [float(s*n((np.log(s/K)+(r+0.5*sigma**2)*T)/(sigma*np.sqrt(T)))*np.sqrt(T)/100) for s in spots]
+
+result = {
+  'delta_c':delta_c,'delta_p':delta_p,'gamma':gamma,
+  'theta_c':theta_c,'theta_p':theta_p,'vega':vega,
+  'rho_c':rho_c,'rho_p':rho_p,
+  'spots': spots.tolist(), 'dc':dc,'dp':dp,'gc':gc,'vc':vc
+}
+json.dumps(result)
+`;
+
+  try {
+    const raw = await pyodide.runPythonAsync(code);
+    const res = JSON.parse(raw);
+
+    const tbody = document.getElementById('greeksTableBody');
+    tbody.innerHTML = `
+      <tr><td class="greek-name">Delta</td><td class="greek-sym">Δ</td><td style="font-size:10px;color:var(--text3)">∂C/∂S</td><td class="greek-call">${fmt(res.delta_c,4)}</td><td class="greek-put">${fmt(res.delta_p,4)}</td></tr>
+      <tr><td class="greek-name">Gamma</td><td class="greek-sym">Γ</td><td style="font-size:10px;color:var(--text3)">∂²C/∂S²</td><td class="greek-call">${fmt(res.gamma,5)}</td><td class="greek-put">${fmt(res.gamma,5)}</td></tr>
+      <tr><td class="greek-name">Theta</td><td class="greek-sym">Θ</td><td style="font-size:10px;color:var(--text3)">∂C/∂t /365</td><td class="greek-call">${fmt(res.theta_c,5)}</td><td class="greek-put">${fmt(res.theta_p,5)}</td></tr>
+      <tr><td class="greek-name">Vega</td><td class="greek-sym">ν</td><td style="font-size:10px;color:var(--text3)">∂C/∂σ /100</td><td class="greek-call">${fmt(res.vega,4)}</td><td class="greek-put">${fmt(res.vega,4)}</td></tr>
+      <tr><td class="greek-name">Rho</td><td class="greek-sym">ρ</td><td style="font-size:10px;color:var(--text3)">∂C/∂r /100</td><td class="greek-call">${fmt(res.rho_c,5)}</td><td class="greek-put">${fmt(res.rho_p,5)}</td></tr>
+    `;
+
+    const spotLabels = res.spots.map(s => s.toFixed(0));
+    mkChart('deltaChart', {
+      type: 'line',
+      data: { labels: spotLabels, datasets: [
+        { label: 'Call', data: res.dc, borderColor: '#22c55e', borderWidth: 2, pointRadius: 0, tension: 0.4 },
+        { label: 'Put',  data: res.dp, borderColor: '#ef4444', borderWidth: 2, pointRadius: 0, tension: 0.4 }
+      ]},
+      options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display: true, labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 8 } } } } }
+    });
+
+    mkChart('gammaChart', {
+      type: 'line',
+      data: { labels: spotLabels, datasets: [
+        { data: res.gc, borderColor: '#f59e0b', borderWidth: 2, pointRadius: 0, tension: 0.4, fill: true, backgroundColor: 'rgba(245,158,11,0.08)' }
+      ]},
+      options: { ...chartDefaults }
+    });
+
+    mkChart('vegaChart', {
+      type: 'line',
+      data: { labels: spotLabels, datasets: [
+        { data: res.vc, borderColor: '#a855f7', borderWidth: 2, pointRadius: 0, tension: 0.4, fill: true, backgroundColor: 'rgba(168,85,247,0.08)' }
+      ]},
+      options: { ...chartDefaults }
+    });
+
+  } catch(e) { console.error(e); }
+}
+
+// ── PORTFOLIO ─────────────────────────────────────────────────────────────────
+function initPortfolioInputs() {
+  const n = +document.getElementById('pfNAssets').value || 5;
+  const names = ['CAC 40','S&P 500','BTC','Or','Oblig. FR'];
+  const mus   = [0.08, 0.10, 0.30, 0.05, 0.03];
+  const cont = document.getElementById('pfMuInputs');
+  cont.innerHTML = '';
+  for(let i = 0; i < n; i++) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;align-items:center';
+    row.innerHTML = `
+      <span style="font-family:var(--mono);font-size:9px;color:var(--text3);width:60px">${names[i]||'Actif '+(i+1)}</span>
+      <input type="number" value="${mus[i]||0.08}" step="0.01" id="pfMu${i}" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:5px 8px;color:var(--text);font-family:var(--mono);font-size:11px;outline:none">
+    `;
+    cont.appendChild(row);
+  }
+}
+
+document.getElementById && document.getElementById('pfNAssets') && document.getElementById('pfNAssets').addEventListener('change', initPortfolioInputs);
+
+async function runPortfolio() {
+  if (!pyodide) return;
+  const n    = +document.getElementById('pfNAssets').value || 5;
+  const sims = +document.getElementById('pfSim').value || 5000;
+  const rf   = +document.getElementById('pfRf').value || 0.03;
+  const mus  = Array.from({length:n}, (_,i) => +(document.getElementById('pfMu'+i)||{value:0.08}).value||0.08);
+
+  const code = `
+import numpy as np
+import json
+
+np.random.seed(42)
+n, sims, rf = ${n}, ${sims}, ${rf}
+mus = np.array(${JSON.stringify(mus)})
+
+# Random covariance matrix
+A = np.random.randn(n,n)*0.15
+cov = A@A.T/n + np.diag(np.random.uniform(0.01,0.08,n))
+cov = (cov + cov.T)/2
+
+# Monte Carlo portfolios
+rets, risks, sharpes, weights = [], [], [], []
+for _ in range(sims):
+    w = np.random.dirichlet(np.ones(n))
+    ret = float(w@mus)
+    risk = float(np.sqrt(w@cov@w))
+    sh = (ret-rf)/risk
+    rets.append(ret); risks.append(risk); sharpes.append(sh); weights.append(w.tolist())
+
+best = int(np.argmax(sharpes))
+minv = int(np.argmin(risks))
+
+result = {
+  'rets': [round(r,4) for r in rets],
+  'risks': [round(r,4) for r in risks],
+  'sharpes': [round(s,4) for s in sharpes],
+  'best_ret': rets[best], 'best_risk': risks[best], 'best_sh': sharpes[best],
+  'minv_ret': rets[minv], 'minv_risk': risks[minv],
+  'best_w': weights[best], 'best_idx': best
+}
+json.dumps(result)
+`;
+
+  try {
+    const raw = await pyodide.runPythonAsync(code);
+    const res = JSON.parse(raw);
+
+    const pointColors = res.sharpes.map(s => {
+      const norm = (s - Math.min(...res.sharpes)) / (Math.max(...res.sharpes) - Math.min(...res.sharpes));
+      const r = Math.round(59 + (34-59)*norm + (239-59)*(1-norm));
+      return `rgba(${Math.round(norm*239+(1-norm)*59)},${Math.round(norm*68+(1-norm)*130)},${Math.round(norm*86+(1-norm)*246)},0.6)`;
+    });
+
+    mkChart('pfChart', {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Portefeuilles',
+            data: res.risks.map((r,i) => ({ x: r*100, y: res.rets[i]*100 })),
+            backgroundColor: pointColors,
+            pointRadius: 3,
+          },
+          {
+            label: 'Max Sharpe',
+            data: [{ x: res.best_risk*100, y: res.best_ret*100 }],
+            backgroundColor: '#f59e0b',
+            pointRadius: 10,
+            pointStyle: 'star',
+          },
+          {
+            label: 'Min Variance',
+            data: [{ x: res.minv_risk*100, y: res.minv_ret*100 }],
+            backgroundColor: '#22c55e',
+            pointRadius: 8,
+            pointStyle: 'triangle',
+          }
+        ]
+      },
+      options: {
+        ...chartDefaults,
+        plugins: {
+          ...chartDefaults.plugins,
+          legend: { display: true, labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 9 } } }
+        },
+        scales: {
+          x: { ...chartDefaults.scales.x, title: { display: true, text: 'Risque σ (%)', color: '#475569', font: { size: 9 } } },
+          y: { ...chartDefaults.scales.y, title: { display: true, text: 'Rendement μ (%)', color: '#475569', font: { size: 9 } } }
+        }
+      }
+    });
+
+    document.getElementById('pf-sharpe').textContent = fmt(res.best_sh, 3);
+    document.getElementById('pf-ret').textContent    = fmt(res.best_ret*100, 2) + '%';
+    document.getElementById('pf-risk').textContent   = fmt(res.best_risk*100, 2) + '%';
+    document.getElementById('pf-minvar').textContent = fmt(res.minv_risk*100, 2) + '%';
+
+  } catch(e) { console.error(e); }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+document.getElementById('pfNAssets').addEventListener('change', initPortfolioInputs);
+initPyodide();
+</script>
+</body>
+</html>
